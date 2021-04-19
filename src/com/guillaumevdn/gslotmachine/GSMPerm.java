@@ -1,6 +1,6 @@
 package com.guillaumevdn.gslotmachine;
 
-import com.guillaumevdn.gcore.lib.Perm;
+import com.guillaumevdn.gcorelegacy.lib.Perm;
 
 public class GSMPerm {
 

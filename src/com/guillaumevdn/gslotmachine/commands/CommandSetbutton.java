@@ -7,11 +7,10 @@ import com.guillaumevdn.gslotmachine.GSMLocale;
 import com.guillaumevdn.gslotmachine.GSMPerm;
 import com.guillaumevdn.gslotmachine.GSlotMachine;
 import com.guillaumevdn.gslotmachine.data.Machine;
-
-import com.guillaumevdn.gcore.lib.command.CommandArgument;
-import com.guillaumevdn.gcore.lib.command.CommandCall;
-import com.guillaumevdn.gcore.lib.command.Param;
-import com.guillaumevdn.gcore.lib.util.Utils;
+import com.guillaumevdn.gcorelegacy.lib.command.CommandArgument;
+import com.guillaumevdn.gcorelegacy.lib.command.CommandCall;
+import com.guillaumevdn.gcorelegacy.lib.command.Param;
+import com.guillaumevdn.gcorelegacy.lib.util.Utils;
 
 public class CommandSetbutton extends CommandArgument {
 

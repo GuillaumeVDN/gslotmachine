@@ -11,13 +11,12 @@ import com.guillaumevdn.gslotmachine.GSMLocale;
 import com.guillaumevdn.gslotmachine.GSMPerm;
 import com.guillaumevdn.gslotmachine.GSlotMachine;
 import com.guillaumevdn.gslotmachine.data.Machine;
-
-import com.guillaumevdn.gcore.GLocale;
-import com.guillaumevdn.gcore.lib.command.CommandArgument;
-import com.guillaumevdn.gcore.lib.command.CommandCall;
-import com.guillaumevdn.gcore.lib.command.Param;
-import com.guillaumevdn.gcore.lib.material.Mat;
-import com.guillaumevdn.gcore.lib.util.Utils;
+import com.guillaumevdn.gcorelegacy.GLocale;
+import com.guillaumevdn.gcorelegacy.lib.command.CommandArgument;
+import com.guillaumevdn.gcorelegacy.lib.command.CommandCall;
+import com.guillaumevdn.gcorelegacy.lib.command.Param;
+import com.guillaumevdn.gcorelegacy.lib.material.Mat;
+import com.guillaumevdn.gcorelegacy.lib.util.Utils;
 
 public class CommandSetcase extends CommandArgument {
 
@@ -32,11 +31,11 @@ public class CommandSetcase extends CommandArgument {
 	public void perform(CommandCall call) {
 		Player sender = call.getSenderAsPlayer();
 		Machine machine = paramMachine.get(call, GSlotMachine.MACHINE_PARSER);
-		int caseId = paramCase.getInt(call);
+		Integer caseId = paramCase.getInt(call);
 		if (machine != null && caseId != Integer.MIN_VALUE) {
 			// block
 			Block block = sender.getTargetBlock((Set<Material>) null, 5);
-			if (block == null || Mat.from(block).isAir()) {
+			if (block == null || Mat.fromBlock(block).isAir()) {
 				GLocale.MSG_GENERIC_INVALIDCROSSHAIRBLOCK.send(sender, "{plugin}", GSlotMachine.inst().getName());
 				return;
 			}

@@ -3,8 +3,10 @@ package com.guillaumevdn.gslotmachine;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -13,25 +15,28 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.scheduler.BukkitRunnable;
 
-import com.guillaumevdn.gcore.GCore;
-import com.guillaumevdn.gcore.GLocale;
-import com.guillaumevdn.gcore.lib.GPlugin;
-import com.guillaumevdn.gcore.lib.command.CommandRoot;
-import com.guillaumevdn.gcore.lib.command.Param;
-import com.guillaumevdn.gcore.lib.command.ParamParser;
-import com.guillaumevdn.gcore.lib.configuration.YMLConfiguration;
-import com.guillaumevdn.gcore.lib.data.DataManager.BackEnd;
-import com.guillaumevdn.gcore.lib.gui.ItemData;
-import com.guillaumevdn.gcore.lib.messenger.Messenger;
-import com.guillaumevdn.gcore.lib.messenger.Messenger.Level;
-import com.guillaumevdn.gcore.lib.util.Utils;
-import com.guillaumevdn.gcore.lib.versioncompat.sound.Sound;
+import com.guillaumevdn.gcorelegacy.GCoreLegacy;
+import com.guillaumevdn.gcorelegacy.GLocale;
+import com.guillaumevdn.gcorelegacy.lib.GPlugin;
+import com.guillaumevdn.gcorelegacy.lib.command.CommandRoot;
+import com.guillaumevdn.gcorelegacy.lib.command.Param;
+import com.guillaumevdn.gcorelegacy.lib.command.ParamParser;
+import com.guillaumevdn.gcorelegacy.lib.configuration.YMLConfiguration;
+import com.guillaumevdn.gcorelegacy.lib.data.DataManager.BackEnd;
+import com.guillaumevdn.gcorelegacy.lib.gui.ItemData;
+import com.guillaumevdn.gcorelegacy.lib.messenger.Messenger;
+import com.guillaumevdn.gcorelegacy.lib.messenger.Messenger.Level;
+import com.guillaumevdn.gcorelegacy.lib.util.Utils;
+import com.guillaumevdn.gcorelegacy.lib.versioncompat.sound.Sound;
 import com.guillaumevdn.gslotmachine.commands.CommandCreate;
+import com.guillaumevdn.gslotmachine.commands.CommandDelete;
 import com.guillaumevdn.gslotmachine.commands.CommandSetbutton;
 import com.guillaumevdn.gslotmachine.commands.CommandSetcase;
 import com.guillaumevdn.gslotmachine.data.Machine;
 import com.guillaumevdn.gslotmachine.data.PSMDataManager;
+import com.guillaumevdn.gslotmachine.machine.MachinePrize;
 import com.guillaumevdn.gslotmachine.machine.MachineType;
 import com.guillaumevdn.gslotmachine.machine.RunningMachine;
 
@@ -136,6 +141,16 @@ public class GSlotMachine extends GPlugin implements Listener {
 
 	@Override
 	protected boolean innerReload() {
+		// stop active machines
+		if (dataManager != null) {
+			dataManager.getMachines().getAll().values().forEach(machine -> {
+				if (machine.getRunning() != null) {
+					machine.getRunning().stop(false);
+					machine.setRunningMachine(null);
+				}
+			});
+		}
+
 		// configuration
 		this.configuration = new YMLConfiguration(this, new File(getDataFolder() + "/config.yml"), "config.yml", false, true);
 
@@ -146,11 +161,21 @@ public class GSlotMachine extends GPlugin implements Listener {
 		types.clear();
 		for (String id : getConfiguration().getKeysForSection("types", false)) {
 			double cost = GSlotMachine.inst().getConfiguration().getDouble("types." + id + ".cost", 100D);
-			Sound animationSound = getConfiguration().getEnumValue("types." + id + ".animation_sound", Sound.class, Sound.WOOD_CLICK);
-			Sound winSound = getConfiguration().getEnumValue("types." + id + ".win_sound", Sound.class, Sound.ORB_PICKUP);
-			Sound loseSound = getConfiguration().getEnumValue("types." + id + ".lose_sound", Sound.class, Sound.ANVIL_BREAK);
-			List<ItemData> prizes = GSlotMachine.inst().getConfiguration().getItems("types." + id + ".prizes");
-			types.put(id, new MachineType(id, cost, animationSound, winSound, loseSound, prizes));
+			Sound animationSound = getConfiguration().getEnumValue("types." + id + ".animation_sound", Sound.class, Sound.BLOCK_WOODEN_BUTTON_CLICK_ON);
+			Sound winSound = getConfiguration().getEnumValue("types." + id + ".win_sound", Sound.class, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
+			Sound loseSound = getConfiguration().getEnumValue("types." + id + ".lose_sound", Sound.class, Sound.BLOCK_ANVIL_BREAK);
+			boolean refundOnDisconnect = getConfiguration().getBoolean("types." + id + ".refund_on_disconnect", true);
+			List<MachinePrize> prizes = new ArrayList<MachinePrize>();
+			for (String key : GSlotMachine.inst().getConfiguration().getKeysForSection("types." + id + ".prizes", false)) {
+				ItemData item = GSlotMachine.inst().getConfiguration().getItem("types." + id + ".prizes." + key);
+				if (item != null && item.getType() != null && !item.getType().isAir() && item.getType().exists()) {
+					boolean giveItem = GSlotMachine.inst().getConfiguration().getBoolean("types." + id + ".prizes." + key + ".give_item", true);
+					double requireMoney = GSlotMachine.inst().getConfiguration().getDouble("types." + id + ".prizes." + key + ".require_money", -1d);
+					List<String> commands = GSlotMachine.inst().getConfiguration().getList("types." + id + ".prizes." + key + ".commands", Utils.emptyList());
+					prizes.add(new MachinePrize(item, commands, giveItem, requireMoney));
+				}
+			}
+			types.put(id, new MachineType(id, cost, animationSound, winSound, loseSound, refundOnDisconnect, prizes));
 		}
 
 		// data manager
@@ -187,6 +212,7 @@ public class GSlotMachine extends GPlugin implements Listener {
 		root.addChild(new CommandCreate());
 		root.addChild(new CommandSetbutton());
 		root.addChild(new CommandSetcase());
+		root.addChild(new CommandDelete());
 
 		// success
 		return true;
@@ -202,12 +228,12 @@ public class GSlotMachine extends GPlugin implements Listener {
 	// ----------------------------------------------------------------------
 	// Listeners
 	// ----------------------------------------------------------------------
-	
-	private List<Integer> events = new ArrayList<Integer>();
+
+	private Set<Integer> events = new HashSet<>();
 
 	@EventHandler
 	public void run(PlayerInteractEvent event) {
-		if (events.contains(event.hashCode())) return;
+		if (events.remove(event.hashCode())) return;
 		events.add(event.hashCode());
 		if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK) && event.getClickedBlock().getType().toString().contains("BUTTON")) {
 			Machine machine = getData().getMachines().getElementByButton(event.getClickedBlock().getLocation());
@@ -226,14 +252,19 @@ public class GSlotMachine extends GPlugin implements Listener {
 					Messenger.send(player, Level.SEVERE_INFO, "GSlotMachine", "Machine " + machine.getId() + " isn't correctly defined (need at least 5 items).");
 					return;
 				}
-				double balance = GCore.inst().getEconomyHandler().get(player);
+				double balance = GCoreLegacy.inst().getEconomyHandler().get(player);
 				if (balance < type.getCost()) {
 					GLocale.MSG_GENERIC_NOMONEY.send(player, "{plugin}", getName(), "{balance}", Utils.round(balance), "{money}", Utils.round(type.getCost()));
 					return;
 				}
 				RunningMachine running = new RunningMachine(player, machine, type);
 				machine.setRunningMachine(running);
-				running.start();
+				new BukkitRunnable() {
+					@Override
+					public void run() {
+						running.start();
+					}
+				}.runTask(GSlotMachine.inst());
 			}
 		}
 	}

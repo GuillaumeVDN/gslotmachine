@@ -1,8 +1,6 @@
 package com.guillaumevdn.gslotmachine.data;
 
 import java.io.File;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -10,11 +8,10 @@ import java.util.Map;
 import org.bukkit.Location;
 
 import com.guillaumevdn.gslotmachine.GSlotMachine;
-
-import com.guillaumevdn.gcore.GCore;
-import com.guillaumevdn.gcore.lib.data.DataBoard;
-import com.guillaumevdn.gcore.lib.data.mysql.Query;
-import com.guillaumevdn.gcore.lib.util.Utils;
+import com.guillaumevdn.gcorelegacy.GCoreLegacy;
+import com.guillaumevdn.gcorelegacy.lib.data.DataBoard;
+import com.guillaumevdn.gcorelegacy.lib.data.mysql.Query;
+import com.guillaumevdn.gcorelegacy.lib.util.Utils;
 
 public class MachineBoard extends DataBoard<Machine> {
 
@@ -66,12 +63,12 @@ public class MachineBoard extends DataBoard<Machine> {
 
 	@Override
 	protected final File getJsonFile(Machine element) {
-		return new File(GCore.inst().getDataRootFolder() + "/gslotmachine_machines/" + element.getId() + ".json");
+		return new File(GCoreLegacy.inst().getDataRootFolder() + "/gslotmachine_machines/" + element.getId() + ".json");
 	}
 
 	@Override
 	protected final void jsonPull() {
-		File root = new File(GCore.inst().getDataRootFolder() + "/gslotmachine_machines/");
+		File root = new File(GCoreLegacy.inst().getDataRootFolder() + "/gslotmachine_machines/");
 		if (root.exists() && root.isDirectory()) {
 			Map<String, Machine> newMap = new HashMap<String, Machine>();
 			for (File questFile : root.listFiles()) {
@@ -89,7 +86,7 @@ public class MachineBoard extends DataBoard<Machine> {
 
 	@Override
 	protected final void jsonDelete() {
-		File root = new File(GCore.inst().getDataRootFolder() + "/gslotmachine_machines/");
+		File root = new File(GCoreLegacy.inst().getDataRootFolder() + "/gslotmachine_machines/");
 		if (root.exists() && root.isDirectory()) {
 			root.delete();
 		}
@@ -113,17 +110,18 @@ public class MachineBoard extends DataBoard<Machine> {
 	}
 
 	@Override
-	protected final void mysqlPull() throws SQLException {
-		ResultSet set = getDataManager().performMySQLGetQuery(new Query("SELECT * FROM `" + getMySQLTable() + "`;"));
-		Map<String, Machine> newMap = new HashMap<String, Machine>();
-		while (set.next()) {
-			String id = set.getString("id");
-			Machine arena = machines.containsKey(id) ? machines.get(id) : new Machine(id);
-			arena.mysqlPull(set);
-			newMap.put(id, arena);
-		}
-		machines.clear();
-		machines.putAll(newMap);
+	protected final void mysqlPull() {
+		getDataManager().performMySQLGetQuery(new Query("SELECT * FROM `" + getMySQLTable() + "`;"), set -> {
+			Map<String, Machine> newMap = new HashMap<String, Machine>();
+			while (set.next()) {
+				String id = set.getString("id");
+				Machine arena = machines.containsKey(id) ? machines.get(id) : new Machine(id);
+				arena.mysqlPull(set);
+				newMap.put(id, arena);
+			}
+			machines.clear();
+			machines.putAll(newMap);
+		});
 	}
 
 	@Override

@@ -4,10 +4,10 @@ description: 'Gamble easily with this nice machine'
 author: GuillaumeVDN
 website: www.guillaumevdn.com
 # Techy
-version: 2.0.4
+version: 2.4.1
 api-version: 1.13
 main: com.guillaumevdn.gslotmachine.GSlotMachine
-depend: [GCore,Vault]
+depend: [GCoreLegacy,Vault]
 # Commands
 commands:
   machine:

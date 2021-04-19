@@ -1,8 +1,7 @@
 package com.guillaumevdn.gslotmachine.data;
 
 import com.guillaumevdn.gslotmachine.GSlotMachine;
-
-import com.guillaumevdn.gcore.lib.data.DataManager;
+import com.guillaumevdn.gcorelegacy.lib.data.DataManager;
 
 public class PSMDataManager extends DataManager {
 

@@ -1,6 +1,7 @@
 package com.guillaumevdn.gslotmachine.machine;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,17 +15,14 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
+import com.guillaumevdn.gcorelegacy.GCoreLegacy;
+import com.guillaumevdn.gcorelegacy.lib.material.Mat;
+import com.guillaumevdn.gcorelegacy.lib.util.Utils;
+import com.guillaumevdn.gcorelegacy.lib.versioncompat.particle.ParticleManager;
 import com.guillaumevdn.gslotmachine.GSMLocale;
 import com.guillaumevdn.gslotmachine.GSlotMachine;
 import com.guillaumevdn.gslotmachine.data.Machine;
 import com.guillaumevdn.gslotmachine.util.MachineUtils;
-
-import com.guillaumevdn.gcore.GCore;
-import com.guillaumevdn.gcore.lib.gui.ItemData;
-import com.guillaumevdn.gcore.lib.material.Mat;
-import com.guillaumevdn.gcore.lib.util.Utils;
-import com.guillaumevdn.gcore.lib.versioncompat.particle.ParticleManager;
-import com.guillaumevdn.gcore.lib.versioncompat.sound.Sound;
 
 public class RunningMachine {
 
@@ -32,42 +30,51 @@ public class RunningMachine {
 	private OfflinePlayer player;
 	private Machine machine;
 	private MachineType machineType;
-	private List<ItemData> results = new ArrayList<ItemData>();
-	private ItemData tend1, tend2, tend3, result;
+	private List<MachinePrize> results = new ArrayList<MachinePrize>();
+	private MachinePrize tend1, tend2, tend3, result;
 	private int taskId = -1;
-	private Map<Integer, Item> actualItems = new HashMap<Integer, Item>();
+	private Map<Integer, Item> currentItems = new HashMap<Integer, Item>();
 
 	public RunningMachine(OfflinePlayer player, Machine machine, MachineType machineType) {
 		this.player = player;
 		this.machine = machine;
 		this.machineType = machineType;
+	}
+
+	// start
+	public void start() {
 		// precalculate prize chances
 		results.addAll(machineType.getPrizes());
 		// precalculate result
-		List<ItemData> chances = new ArrayList<ItemData>();
-		for (ItemData it : machineType.getPrizes()) {
-			for (int i = 0; i < it.getChance(); i++) {
-				chances.add(it);
+		List<MachinePrize> chances = new ArrayList<>();
+		for (MachinePrize result : machineType.getPrizes()) {
+			for (int i = 0; i < result.getItem().getChance(); i++) {
+				chances.add(result);
 			}
 		}
 		while (chances.size() < 100) {
 			chances.add(null);
 		}
+		Collections.shuffle(chances);
 		result = Utils.random(chances);
+		if (result == null) {
+			int tries = 0;
+			while (tend1 == tend2 && tend2 == tend3 && ++tries < 25) {
+				tend1 = Utils.random(results);
+				tend2 = Utils.random(results);
+				tend3 = Utils.random(results);
+			}
+		} else {
+			tend1 = result;
+			tend2 = result;
+			tend3 = result;
+		}
 		// open cases
 		for (Location loc : machine.getCases()) {
 			Mat.AIR.setBlock(loc.getBlock());
 		}
-		// tend
-		tend1 = result == null ? Utils.random(results) : result;
-		tend2 = result == null ? Utils.random(results) : result;
-		tend3 = result == null ? Utils.random(results) : result;
-	}
-
-	// start
-	public void start() {
 		// take money
-		GCore.inst().getEconomyHandler().take(player, machineType.getCost());
+		GCoreLegacy.inst().getEconomyHandler().take(player, machineType.getCost());
 		// start
 		taskId = new BukkitRunnable() {
 			private long delay = 2L, currentDelay = 0L, totalDuration = 0L;
@@ -79,6 +86,13 @@ public class RunningMachine {
 				if (totalDuration >= 260L) {
 					stop(true);
 					return;
+				}
+				// not enough money for result
+				if (result != null && result.getRequireMoney() > 0d) {
+					if (GCoreLegacy.inst().getEconomyHandler().get(player) < result.getRequireMoney()) {
+						stop(false);  // cancel
+						return;
+					}
 				}
 				// change delay or items
 				if (currentDelay >= delay) {
@@ -94,29 +108,29 @@ public class RunningMachine {
 					setCase(2, totalDuration >= 210L ? tend2 : Utils.random(results));
 					setCase(3, totalDuration >= 240L ? tend3 : Utils.random(results));
 					// sound
-					if (machineType.getAnimationSound() != null) machineType.getAnimationSound().play(player.getPlayer());
+					if (machineType.getAnimationSound() != null) {
+						machineType.getAnimationSound().play(player.getPlayer());
+					}
 				}
 			}
 		}.runTaskTimer(GSlotMachine.inst(), 0L, 1L).getTaskId();
 	}
 
-	private void setCase(int id, ItemData item) {
+	private void setCase(int id, MachinePrize result) {
 		Location loc = machine.getCase(id);
 		if (loc != null) {
 			// remove previous
-			if (actualItems.containsKey(id)) {
-				actualItems.get(id).remove();
+			if (currentItems.containsKey(id)) {
+				currentItems.get(id).remove();
 			}
 			// add new
-			ItemStack itm = item.getItemStack();
+			ItemStack itm = result.getItem().getItemStack();
 			Item it = loc.getWorld().dropItem(loc, itm);
 			it.setPickupDelay(Integer.MAX_VALUE);
 			it.setVelocity(new Vector(0, 0, 0));
-			actualItems.put(id, it);
+			currentItems.put(id, it);
 			// particle effect
 			ParticleManager.INSTANCE.send(ParticleManager.Type.CLOUD, it.getLocation(), 0.0F, 1, Utils.asList(loc.getWorld().getPlayers()));
-			// sound
-			Sound.NOTE_BASS_DRUM.play(loc);
 		}
 	}
 
@@ -133,23 +147,30 @@ public class RunningMachine {
 			}
 			// win
 			else {
+				// execute commands
+				for (String command : result.getCommands()) {
+					Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("{player}", player.getName()));
+				}
 				// give item
-				result.give(player);
-				// message
-				GSMLocale.MSG_GSLOTMACHINE_WIN.send(player, "{item}", MachineUtils.describe(result.getItemStack()));
+				if (result.getGiveItem()) {
+					result.getItem().give(player);
+					GSMLocale.MSG_GSLOTMACHINE_WIN.send(player, "{item}", MachineUtils.describe(result.getItem().getItemStack()));
+				}
 				// play sound
 				if (machineType.getWinSound() != null) machineType.getWinSound().play(player.getPlayer());
 			}
 		}
-		// fail, so refund
+		// fail, so maybe refund
 		else {
-			GCore.inst().getEconomyHandler().give(player, machineType.getCost());
+			if (machineType.getRefundOnDisconnect()) {
+				GCoreLegacy.inst().getEconomyHandler().give(player, machineType.getCost());
+			}
 		}
 		// clear items
-		for (Item item : actualItems.values()) {
+		for (Item item : currentItems.values()) {
 			item.remove();
 		}
-		actualItems.clear();
+		currentItems.clear();
 		// close cases
 		for (Location loc : machine.getCases()) {
 			Mat.GLASS.setBlock(loc.getBlock());

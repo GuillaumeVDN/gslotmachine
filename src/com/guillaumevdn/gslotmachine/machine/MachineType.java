@@ -2,27 +2,28 @@ package com.guillaumevdn.gslotmachine.machine;
 
 import java.util.List;
 
-import com.guillaumevdn.gcore.lib.gui.ItemData;
-import com.guillaumevdn.gcore.lib.versioncompat.sound.Sound;
+import com.guillaumevdn.gcorelegacy.lib.versioncompat.sound.Sound;
 
 public class MachineType {
 
-	// fields and constructor
 	private String id;
 	private double cost;
 	private Sound animationSound, winSound, loseSound;
-	private List<ItemData> prizes;
+	private boolean refundOnDisconnect;
+	private List<MachinePrize> prizes;
 
-	public MachineType(String id, double cost, Sound animationSound, Sound winSound, Sound loseSound, List<ItemData> prizes) {
+	public MachineType(String id, double cost, Sound animationSound, Sound winSound, Sound loseSound, boolean refundOnDisconnect, List<MachinePrize> prizes) {
 		this.id = id;
 		this.cost = cost;
 		this.animationSound = animationSound;
 		this.winSound = winSound;
 		this.loseSound = loseSound;
+		this.refundOnDisconnect = refundOnDisconnect;
 		this.prizes = prizes;
 	}
 
-	// getters
+	// -----
+
 	public String getId() {
 		return id;
 	}
@@ -48,7 +49,11 @@ public class MachineType {
 		return loseSound;
 	}
 
-	public List<ItemData> getPrizes() {
+	public boolean getRefundOnDisconnect() {
+		return refundOnDisconnect;
+	}
+
+	public List<MachinePrize> getPrizes() {
 		return prizes;
 	}
 

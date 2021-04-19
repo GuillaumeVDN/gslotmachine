@@ -12,11 +12,10 @@ import org.bukkit.Location;
 import com.guillaumevdn.gslotmachine.GSlotMachine;
 import com.guillaumevdn.gslotmachine.machine.MachineType;
 import com.guillaumevdn.gslotmachine.machine.RunningMachine;
-
-import com.guillaumevdn.gcore.GCore;
-import com.guillaumevdn.gcore.lib.data.DataElement;
-import com.guillaumevdn.gcore.lib.data.mysql.Query;
-import com.guillaumevdn.gcore.lib.util.Utils;
+import com.guillaumevdn.gcorelegacy.GCoreLegacy;
+import com.guillaumevdn.gcorelegacy.lib.data.DataElement;
+import com.guillaumevdn.gcorelegacy.lib.data.mysql.Query;
+import com.guillaumevdn.gcorelegacy.lib.util.Utils;
 
 public class Machine extends DataElement {
 
@@ -78,7 +77,6 @@ public class Machine extends DataElement {
 
 	public void setRunningMachine(RunningMachine running) {
 		this.running = running;
-		pushAsync();
 	}
 
 
@@ -140,7 +138,7 @@ public class Machine extends DataElement {
 		this.cases.clear();
 		// replace
 		this.type = set.getString("type");
-		Map<String, String> cases = GCore.UNPRETTY_GSON.fromJson(set.getString("cases"), new HashMap<String, String>().getClass());
+		Map<String, String> cases = GCoreLegacy.UNPRETTY_GSON.fromJson(set.getString("cases"), new HashMap<String, String>().getClass());
 		for (String str : cases.keySet()) {
 			this.cases.put(Integer.parseInt(str), Utils.unserializeWXYZLocation(cases.get(str)));
 		}
@@ -156,7 +154,7 @@ public class Machine extends DataElement {
 		for (int id : this.cases.keySet()) {
 			copy.put(String.valueOf(id), Utils.serializeWXYZLocation(this.cases.get(id)));
 		}
-		return new Query("REPLACE INTO `" + getBoard().getMySQLTable() + "`(`id`,`type`,`cases`,`button`) VALUES(?,?,?,?);", id, type, GCore.UNPRETTY_GSON.toJson(copy), 
+		return new Query("REPLACE INTO `" + getBoard().getMySQLTable() + "`(`id`,`type`,`cases`,`button`) VALUES(?,?,?,?);", id, type, GCoreLegacy.UNPRETTY_GSON.toJson(copy), 
 				Utils.serializeWXYZLocation(button));
 	}
 
