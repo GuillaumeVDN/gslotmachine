@@ -1,0 +1,64 @@
+# ----------------------------------------------------------------------------------------------------
+# Configuration file for GSlotMachine
+# More information can be found in the documentation
+# ----------------------------------------------------------------------------------------------------
+
+# Cost of this machine
+cost: 100.0
+cost_currency: VAULT
+
+# Refund on player disconnect ?
+refund_on_disconnect: true
+
+# Sound
+animation_sound: BLOCK_WOODEN_BUTTON_CLICK_ON
+
+# Prizes
+prizes:
+
+  - chance: 10
+    display_type: GOLD_INGOT
+    give_items:
+      - type: GOLD_INGOT
+        amount: 16
+    description: >
+      16 gold ingots
+
+  - chance: 10
+    display_type: DIAMOND
+    give_items:
+      - type: DIAMOND
+        amount: 1
+    description: >
+      a diamond
+
+  - chance: 10
+    display_type: QUARTZ
+    give_items:
+      - type: QUARTZ
+        amount: 32
+    description: >
+      32 quartz
+
+  - chance: 10
+    display_type: APPLE
+    give_items:
+      - type: APPLE
+        amount: 16
+    description: >
+      16 apples
+
+  - chance: 16
+    display_type: DEAD_BUSH
+    give_items:
+      - type: DEAD_BUSH
+        amount: 16
+    description: >
+      16 dead bushes
+
+  - chance: 10
+    display_type: BONE
+    execute_commands: |
+      broadcast &6&l{player} rocks!
+    description: >
+      a public announcement

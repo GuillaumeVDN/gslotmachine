@@ -1,0 +1,31 @@
+# -------------------- Machine types --------------------
+
+descriptionMachineCost: |
+  &7Cost for this machine
+
+descriptionMachineCostCurrency: |
+  &7The currency to use for the cost of this machine
+
+descriptionMachineAnimationSound: |
+  &7Animation sound
+
+descriptionMachineRefundOnDisconnect: |
+  &7Should the machine cancel and refund the player when disconnecting
+
+descriptionMachinePrizes: |
+  &7Prizes for this machine
+
+descriptionMachinePrizeChance: |
+  &7Chance to win this prize
+
+descriptionMachinePrizeDisplayType: |
+  &7Type of item displaying this type
+
+descriptionMachinePrizeGiveItems: |
+  &7Items to give if this prize is won
+
+descriptionMachinePrizeExecuteCommands: |
+  &7Commands to perform if this prize is won
+
+descriptionMachinePrizeDescription: |
+  &7A description of this prize

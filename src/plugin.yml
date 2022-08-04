@@ -1,17 +1,30 @@
-# Display
+# display
 name: GSlotMachine
-description: 'Gamble easily with this nice machine'
+description: 'Gamble easily with this slots machine, win items and commands'
 author: GuillaumeVDN
 website: www.guillaumevdn.com
-# Techy
-version: 2.4.1
+
+# techy
+version: 3.0.0
 api-version: 1.13
 main: com.guillaumevdn.gslotmachine.GSlotMachine
-depend: [GCoreLegacy,Vault]
-# Commands
+depend: [GCore]
+
+# commands
 commands:
-  machine:
-    aliases: [gslotmachine,slotmachine]
+  gslotmachine:
+    aliases: [machine,slotmachine]
+    description: 'Main command for GSlotMachine'
+
+# permissions
 permissions:
-  gslotmachine.admin:
+  # (super)
+  gslotmachine.*:
     default: op
+    children:
+      # admin stuff
+      gslotmachine.admin:
+        default: op
+      # gslotmachine.edit
+      gslotmachine.edit:
+        default: op

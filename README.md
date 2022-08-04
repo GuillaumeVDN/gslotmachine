@@ -1,6 +1,6 @@
 # GSlotMachine
 
-Gamble easily with this nice machine
+Gamble easily with this slots machine, win items and commands.
 
 Spigot page : https://www.spigotmc.org/resources/gslotmachine.55107/
 
