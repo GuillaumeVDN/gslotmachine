@@ -19,7 +19,7 @@ descriptionMachinePrizeChance: |
   &7Chance to win this prize
 
 descriptionMachinePrizeDisplayType: |
-  &7Type of item displaying this type
+  &7Type of item displaying this prize
 
 descriptionMachinePrizeGiveItems: |
   &7Items to give if this prize is won
