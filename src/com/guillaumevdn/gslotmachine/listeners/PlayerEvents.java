@@ -9,7 +9,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 
-import com.guillaumevdn.gcore.TextGeneric;
 import com.guillaumevdn.gcore.lib.compatibility.material.Mat;
 import com.guillaumevdn.gcore.lib.economy.Currency;
 import com.guillaumevdn.gcore.lib.string.placeholder.Replacer;
@@ -60,9 +59,7 @@ public class PlayerEvents implements Listener {
 			if (currency == null) {
 				return;
 			}
-			final double balance = currency.get(player);
-			if (balance < cost) {
-				TextGeneric.messageMustHaveCurrency.replace("{money}", () -> cost).replace("{balance}", () -> balance).send(player);
+			if (!currency.ensureHas(player, cost, true)) {
 				return;
 			}
 			currency.take(player, cost);
