@@ -47,7 +47,14 @@ public class ActiveMachine {
 	public ActiveMachine(Machine machine, OfflinePlayer player) {
 		this.machine = machine;
 		this.player = player;
-		this.replacer = Replacer.ofPlayer(() -> player.getPlayer()).with("{player}", () -> player.getName());
+		final Player online = player.getPlayer();
+		this.replacer = Replacer
+				.ofPlayer(() -> player.getPlayer())
+				.with("{player}", () -> player.getName())
+				.with("{player_x}", () -> online.getLocation().getX())
+				.with("{player_y}", () -> online.getLocation().getY())
+				.with("{player_z}", () -> online.getLocation().getZ())
+				;
 		this.taskId = "machine_" + machine.getId();
 	}
 
