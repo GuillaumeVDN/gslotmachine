@@ -5,7 +5,7 @@ author: GuillaumeVDN
 website: www.guillaumevdn.com
 
 # techy
-version: 3.1.0
+version: 3.1.1
 api-version: 1.13
 main: com.guillaumevdn.gslotmachine.GSlotMachine
 depend: [GCore]

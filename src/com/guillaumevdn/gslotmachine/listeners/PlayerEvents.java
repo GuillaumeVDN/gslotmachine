@@ -51,6 +51,11 @@ public class PlayerEvents implements Listener {
 			return;
 		}
 
+		// already active
+		if (machine.getActive() != null) {
+			return;
+		}
+
 		// ensure has enough money and pay
 		final Replacer replacer = Replacer.of(player);
 		final double cost = machine.getTypeElement().getCost().parse(replacer).orElse(0d);
